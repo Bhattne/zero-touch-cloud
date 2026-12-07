@@ -1,1 +1,23 @@
 @import "tailwindcss";
+
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  background: #0a0c10;
+  color: #e6e8ec;
+  font-family: Inter, system-ui, -apple-system, sans-serif;
+}
+::-webkit-scrollbar { width: 8px; }
+::-webkit-scrollbar-thumb { background: #2a3038; border-radius: 8px; }
+
+.glass {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(14px);
+}
+.glow-bg {
+  background:
+    radial-gradient(60% 40% at 15% 0%, rgba(124, 196, 255, 0.18), transparent),
+    radial-gradient(45% 35% at 90% 8%, rgba(255, 122, 26, 0.16), transparent),
+    radial-gradient(40% 30% at 60% 60%, rgba(255, 216, 77, 0.06), transparent);
+}

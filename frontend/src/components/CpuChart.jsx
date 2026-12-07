@@ -1,69 +1,57 @@
 import { useState, useEffect } from 'react';
-import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts';
+import { ResponsiveContainer, AreaChart, Area, XAxis, YAxis, Tooltip, CartesianGrid } from 'recharts';
+import { API } from '../anim';
 
-function CpuChart({ serverState }) {
+const fmt = (t) => {
+  const d = new Date(t);
+  return isNaN(d) ? String(t ?? '') : d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+};
+
+export default function CpuChart() {
   const [data, setData] = useState([]);
-  const [fetchError, setFetchError] = useState(false);
+  const [error, setError] = useState(false);
 
   useEffect(() => {
-    const fetchData = async () => {
+    const load = async () => {
       try {
-        const res = await fetch('http://localhost:5000/api/metrics');
-        const json = await res.json();
-        setData(json.history || []);
-        setFetchError(false);
-      } catch (err) {
-        setFetchError(true);
+        const r = await fetch(`${API}/api/metrics`);
+        const j = await r.json();
+        setData(
+          (j.history || []).map((h) => ({
+            time: fmt(h.time ?? h.timestamp ?? h.Timestamp ?? h.label),
+            cpu: Number(h.cpu ?? h.value ?? h.average ?? h.Average ?? 0),
+          }))
+        );
+        setError(false);
+      } catch {
+        setError(true);
       }
     };
+    load();
+    const t = setInterval(load, 30000);
+    return () => clearInterval(t);
+  }, []);
 
-    fetchData();
-    const interval = setInterval(fetchData, 30000); // refresh every 30s
-    return () => clearInterval(interval);
-  }, [serverState]);
+  if (error) return <p className="text-slate-400 text-sm">Could not load metrics. Is the backend running?</p>;
+  if (!data.length) return <p className="text-slate-400 text-sm">No CPU data yet. Start the server and wait a few minutes.</p>;
 
   return (
-    <div className="bg-white rounded-2xl shadow-md border border-gray-200 p-6">
-      <div className="flex items-center justify-between mb-4">
-        <h3 className="text-lg font-semibold text-gray-800">📈 CPU Usage (last 1 hour)</h3>
-        <span className="text-xs text-gray-400">Auto-refreshes every 30s</span>
-      </div>
-
-      {data.length === 0 ? (
-        <div className="text-center text-gray-400 py-10">
-          {fetchError
-            ? 'Could not load metrics.'
-            : 'No CPU data yet — start the server and check status once to begin collecting data.'}
-        </div>
-      ) : (
-        <ResponsiveContainer width="100%" height={220}>
-          <LineChart data={data}>
-            <defs>
-              <linearGradient id="cpuGradient" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#6366f1" stopOpacity={0.4} />
-                <stop offset="100%" stopColor="#6366f1" stopOpacity={0} />
-              </linearGradient>
-            </defs>
-            <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
-            <XAxis dataKey="time" tick={{ fontSize: 12, fill: '#9ca3af' }} />
-            <YAxis tick={{ fontSize: 12, fill: '#9ca3af' }} unit="%" />
-            <Tooltip
-              contentStyle={{ borderRadius: '12px', border: '1px solid #e5e7eb' }}
-              formatter={(value) => [`${value}%`, 'CPU']}
-            />
-            <Line
-              type="monotone"
-              dataKey="cpu"
-              stroke="#6366f1"
-              strokeWidth={3}
-              dot={{ fill: '#6366f1', r: 4 }}
-              activeDot={{ r: 6 }}
-            />
-          </LineChart>
-        </ResponsiveContainer>
-      )}
+    <div style={{ width: '100%', height: 280 }}>
+      <ResponsiveContainer>
+        <AreaChart data={data}>
+          <defs>
+            <linearGradient id="cpuFill" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#7cc4ff" stopOpacity={0.5} />
+              <stop offset="100%" stopColor="#7cc4ff" stopOpacity={0} />
+            </linearGradient>
+          </defs>
+          <CartesianGrid stroke="rgba(255,255,255,0.06)" vertical={false} />
+          <XAxis dataKey="time" stroke="#64748b" fontSize={12} />
+          <YAxis stroke="#64748b" fontSize={12} unit="%" />
+          <Tooltip contentStyle={{ background: '#12161d', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 12, color: '#fff' }} />
+          <Area type="monotone" dataKey="cpu" stroke="#ffd84d" strokeWidth={2} fill="url(#cpuFill)" />
+        </AreaChart>
+      </ResponsiveContainer>
     </div>
   );
 }
-
-export default CpuChart;
